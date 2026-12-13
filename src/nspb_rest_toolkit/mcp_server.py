@@ -513,13 +513,17 @@ async def delete_substitution_variables(
 async def list_planning_units(
     connection: str,
     application: str,
-    filter: dict[str, Any] | None = None,
+    scenario: str,
+    version: str,
+    filter: list[dict[str, Any]] | None = None,
     offset: int | None = None,
     limit: int | None = None,
 ) -> dict[str, Any]:
-    """List planning units owned by the caller. Read-only."""
+    """List planning units owned by the caller for a scenario/version. Read-only."""
     async with connected_client(connection) as client:
-        return await ep_approvals.list_planning_units(client, application, filter=filter, offset=offset, limit=limit)
+        return await ep_approvals.list_planning_units(
+            client, application, scenario, version, filter=filter, offset=offset, limit=limit
+        )
 
 
 @mcp.tool()

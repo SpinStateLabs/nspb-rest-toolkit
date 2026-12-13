@@ -560,14 +560,16 @@ class Tools:
 
     # ---- Approvals (Planning Units) --------------------------------------------------
 
-    async def list_planning_units(self, connection: str, application: str) -> str:
-        """List planning units owned by the caller. Read-only.
+    async def list_planning_units(self, connection: str, application: str, scenario: str, version: str) -> str:
+        """List planning units owned by the caller for a scenario/version. Read-only.
 
         :param connection: Connection slug from connections.yaml.
         :param application: Planning application name.
+        :param scenario: Scenario member, e.g. "Forecast".
+        :param version: Version member, e.g. "Working".
         """
         async with self._client(connection) as client:
-            return _render(await ep_approvals.list_planning_units(client, application))
+            return _render(await ep_approvals.list_planning_units(client, application, scenario, version))
 
     async def get_available_actions(self, connection: str, application: str, pu_identifier: str) -> str:
         """List valid next workflow actions for a planning unit. Read-only.

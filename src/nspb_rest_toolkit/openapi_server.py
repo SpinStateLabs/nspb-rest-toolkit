@@ -619,17 +619,20 @@ async def delete_substitution_variables(body: SubstitutionVariablesWriteRequest)
 class ListPlanningUnitsRequest(BaseModel):
     connection: str
     application: str
-    filter: dict[str, Any] | None = None
+    scenario: str
+    version: str
+    filter: list[dict[str, Any]] | None = None
     offset: int | None = None
     limit: int | None = None
 
 
 @app.post("/tools/list_planning_units", summary="List planning units", tags=["approvals"])
 async def list_planning_units(body: ListPlanningUnitsRequest) -> dict[str, Any]:
-    """List planning units owned by the caller. Read-only."""
+    """List planning units owned by the caller for a scenario/version. Read-only."""
     async with connected_client(body.connection) as client:
         return await ep_approvals.list_planning_units(
-            client, body.application, filter=body.filter, offset=body.offset, limit=body.limit
+            client, body.application, body.scenario, body.version,
+            filter=body.filter, offset=body.offset, limit=body.limit,
         )
 
 
