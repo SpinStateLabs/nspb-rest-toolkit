@@ -30,3 +30,6 @@ htmlcov/
 # equivalent to a credential, never commit it.
 *.token_cache.json
 .nspb-rest-toolkit/
+
+# Compiled TypeScript unit tests (npm test)
+.test-build/

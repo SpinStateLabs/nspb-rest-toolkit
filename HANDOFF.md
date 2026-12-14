@@ -3,6 +3,20 @@
 **Written:** 2026-08-01, end of the session that built this from scratch. Read this before doing anything
 else in this repo — it captures state that isn't obvious from the code alone.
 
+## 2026-12-13 update -- read this first
+
+- Remote connector (`netlify/functions/mcp.mts`) now exposes 40 tools: 3 connection-management + 37 Oracle
+  operations from `lib/tools.ts` (full parity with the local Python surface except the two long-blocking
+  `poll_*` helpers). `npm test` (20 tests) and `tsc --noEmit` pass; Python unit suite 109 + 112 signature
+  checks pass. See CHANGELOG 0.2.0.
+- Not deployed/live-tested yet at time of writing: deploy is a push to `master` (Netlify auto-deploys).
+  First live check after deploy: `tools/list` returns 40 tools, then `list_applications` /
+  `list_plan_types` on a real basic-auth connection.
+- Uncommitted on purpose: Version Manager (`version_manager_api.py` + its router mount). Its page
+  `static/version_manager.html` and design handoff don't exist on disk; `/version-manager` would 500.
+- Still open: remote oauth2, Neon password rotation, Auth0 DCR hardening / 10-app cap, stale duplicate
+  Auth0 API.
+
 ## Where things stand right now
 
 - Repo: `Projects\NSPB\nspb-rest-toolkit\` — git-initialized, **zero commits**. Everything described below is

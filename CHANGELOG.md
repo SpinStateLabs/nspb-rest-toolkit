@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.0] - Unreleased (remote surface)
+
+### Added
+- **Remote MCP connector (claude.ai / Netlify) brought to parity with the local surface (2026-12-13).**
+  `netlify/functions/lib/tools.ts` ports all 39 operations of `src/nspb_rest_toolkit/endpoints/` except the
+  two blocking helpers `poll_job_status` / `poll_migration_job` (they wait up to 15-30 min, longer than a
+  serverless function may run; the model polls `get_job_status` / `get_migration_job_status` instead). 37
+  Oracle tools plus the 3 connection-management tools. Paths, bodies, form-urlencoded Planning Unit calls and
+  the read/destructive split match the Python modules.
+- `lib/oracle-client.ts` rewritten as a single `call()` chokepoint: three API families
+  (planning / migration / data_management), JSON with explicit charset, repeatable-key form bodies, retry on
+  429/502/503/504 with short capped backoff, secret redaction in error bodies, actionable bearer-token 401.
+- Destructive tools refuse unless `confirm` is exactly `true`; `submit_job` decides per job type and fails
+  closed on unknown types. Every tool carries MCP `readOnlyHint` / `destructiveHint` annotations.
+- `npm test`: 20 node:test unit tests (`netlify/tests/tools.test.ts`, fetch mocked), including a parity check
+  that parses the Python MCP server's tool list.
+
+### Fixed
+- `list_planning_units` wrappers on the MCP, OpenAPI and Open WebUI Python surfaces omitted the required
+  `scenario`/`version` arguments (TypeError at runtime). Guarded by `tests/unit/test_surface_signatures.py`.
+
+### Not yet done
+- No live call against a real tenant through the deployed remote endpoint for any tool beyond
+  `list_connections`. `auth_method: oauth2` remains unsupported on the remote surface.
+
 ## [0.1.0] - Unreleased
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "nspb-rest-toolkit-remote",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Remote MCP server (Netlify Functions) for nspb-rest-toolkit -- multi-customer SaaS surface for claude.ai and Claude Desktop's remote connector flow. The pip-installable Python package at src/nspb_rest_toolkit is the separate local/stdio surface (Claude Code plugin, Claude Desktop .mcpb extension) -- this directory is additive, not a replacement.",
   "type": "module",
@@ -13,5 +13,9 @@
     "@types/node": "^22",
     "@types/pg": "^8",
     "typescript": "^5"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/netlify/tests/*.test.js"
   }
 }

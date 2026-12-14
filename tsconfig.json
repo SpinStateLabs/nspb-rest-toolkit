@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["netlify/functions/**/*.ts", "netlify/functions/**/*.mts"]
+  "include": ["netlify/functions/**/*.ts", "netlify/functions/**/*.mts", "netlify/tests/**/*.ts"]
 }

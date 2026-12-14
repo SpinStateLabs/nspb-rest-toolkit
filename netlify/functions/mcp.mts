@@ -7,10 +7,10 @@
  * own stored connections (lib/connections-repo.ts) -- never another
  * customer's, and never a plaintext credential in a response.
  *
- * Tool set is intentionally a starting subset (list_connections,
- * list_applications) proving the full pipeline end to end -- see
- * lib/oracle-client.ts's docstring for how to extend it following the same
- * patterns already proven correct in the Python client this mirrors.
+ * Tool set: three connection-management tools defined here, plus the 37
+ * Oracle EPM operations in lib/tools.ts (a port of the local Python
+ * toolkit's endpoints/ modules; only the two long-blocking poll_* helpers
+ * are left out -- see that file).
  *
  * This endpoint implements the simple (non-streaming) JSON-response mode of
  * Streamable HTTP -- every one of this server's current tools is a single
@@ -26,7 +26,8 @@ import {
   deleteConnection,
   type ConnectionWrite,
 } from "./lib/connections-repo.js";
-import { listApplications, OracleApiError } from "./lib/oracle-client.js";
+import { OracleApiError, ConfirmationRequiredError } from "./lib/oracle-client.js";
+import { EPM_TOOLS, EPM_TOOLS_BY_NAME, toMcpTool, missingArgs } from "./lib/tools.js";
 import { corsGuard } from "./lib/cors.js";
 
 interface JsonRpcRequest {
@@ -54,15 +55,6 @@ const TOOLS = [
     name: "list_connections",
     description: "List your configured Oracle EPM Cloud connections (slug + display name only -- no credentials).",
     inputSchema: { type: "object", properties: {}, required: [] },
-  },
-  {
-    name: "list_applications",
-    description: "List the Planning applications a connection's credentials are assigned to. Read-only.",
-    inputSchema: {
-      type: "object",
-      properties: { connection: { type: "string", description: "Connection slug from list_connections." } },
-      required: ["connection"],
-    },
   },
   {
     name: "add_connection",
@@ -144,7 +136,7 @@ async function handle(req: Request): Promise<Response> {
         return jsonRpcResult(id, {
           protocolVersion: "2025-03-26",
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "nspb-rest-toolkit-remote", version: "0.1.0" },
+          serverInfo: { name: "nspb-rest-toolkit-remote", version: "0.2.0" },
         });
 
       case "notifications/initialized":
@@ -152,7 +144,7 @@ async function handle(req: Request): Promise<Response> {
         return new Response(null, { status: 202 });
 
       case "tools/list":
-        return jsonRpcResult(id, { tools: TOOLS });
+        return jsonRpcResult(id, { tools: [...TOOLS, ...EPM_TOOLS.map(toMcpTool)] });
 
       case "tools/call": {
         const toolName = params.name as string;
@@ -165,10 +157,12 @@ async function handle(req: Request): Promise<Response> {
           });
         }
 
-        if (toolName === "list_applications") {
+        const epmTool = EPM_TOOLS_BY_NAME.get(toolName);
+        if (epmTool) {
           const slug = args.connection as string | undefined;
-          if (!slug) return jsonRpcError(id, -32602, "Missing required argument 'connection'.");
-          const conn = await getResolvedConnection(customer.customerId, slug);
+          const missing = [...(slug ? [] : ["connection"]), ...missingArgs(epmTool, args)];
+          if (missing.length) return jsonRpcError(id, -32602, `Missing required argument(s): ${missing.join(", ")}.`);
+          const conn = await getResolvedConnection(customer.customerId, slug!);
           if (!conn) {
             return jsonRpcResult(id, {
               isError: true,
@@ -176,11 +170,19 @@ async function handle(req: Request): Promise<Response> {
             });
           }
           try {
-            const apps = await listApplications(conn);
-            return jsonRpcResult(id, { content: [{ type: "text", text: JSON.stringify(apps) }] });
+            const result = await epmTool.run(conn, args);
+            const text = typeof result === "string" ? result : JSON.stringify(result);
+            return jsonRpcResult(id, { content: [{ type: "text", text }] });
           } catch (err) {
-            const message = err instanceof OracleApiError ? err.message : String(err);
-            return jsonRpcResult(id, { isError: true, content: [{ type: "text", text: message }] });
+            // Only our own, credential-free error types are echoed; anything
+            // else collapses to a generic message (see the outer catch).
+            if (err instanceof OracleApiError || err instanceof ConfirmationRequiredError) {
+              return jsonRpcResult(id, { isError: true, content: [{ type: "text", text: err.message }] });
+            }
+            return jsonRpcResult(id, {
+              isError: true,
+              content: [{ type: "text", text: `${toolName} failed: ${err instanceof Error ? err.name : "error"}.` }],
+            });
           }
         }
 
