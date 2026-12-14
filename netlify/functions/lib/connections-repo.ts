@@ -20,13 +20,14 @@ export interface ConnectionRecord {
   baseUrl: string;
   authMethod: AuthMethod;
   defaultApplication: string | null;
+  /** Not a secret; returned so the connections page can pre-fill edits. */
+  basicUsername: string | null;
 }
 
 /** Same field set as ConnectionRecord, plus decrypted credentials -- only ever used
  * inside a request handler to make the actual Oracle call, never returned in an
  * HTTP response. */
 export interface ResolvedConnection extends ConnectionRecord {
-  basicUsername: string | null;
   basicPassword: string | null;
   bearerToken: string | null;
   oauth2: {
@@ -41,7 +42,7 @@ export interface ResolvedConnection extends ConnectionRecord {
 export async function listConnections(customerId: string): Promise<ConnectionRecord[]> {
   const db = getDatabase();
   const rows = await db.sql`
-    SELECT id, slug, display_name, base_url, auth_method, default_application
+    SELECT id, slug, display_name, base_url, auth_method, default_application, basic_username
     FROM connections WHERE customer_id = ${customerId} ORDER BY slug
   `;
   return rows.map(toConnectionRecord);
@@ -60,7 +61,6 @@ export async function getResolvedConnection(
 
   return {
     ...toConnectionRecord(row),
-    basicUsername: (row.basic_username as string | null) ?? null,
     basicPassword: row.basic_password_enc ? decryptSecret(row.basic_password_enc as Buffer) : null,
     bearerToken: row.bearer_token_enc ? decryptSecret(row.bearer_token_enc as Buffer) : null,
     oauth2:
@@ -132,7 +132,7 @@ export async function upsertConnection(
       oauth2_allow_refresh = EXCLUDED.oauth2_allow_refresh,
       oauth2_client_secret_enc = COALESCE(EXCLUDED.oauth2_client_secret_enc, connections.oauth2_client_secret_enc),
       updated_at = NOW()
-    RETURNING id, slug, display_name, base_url, auth_method, default_application
+    RETURNING id, slug, display_name, base_url, auth_method, default_application, basic_username
   `;
   return toConnectionRecord(row);
 }
@@ -153,5 +153,6 @@ function toConnectionRecord(row: Record<string, unknown>): ConnectionRecord {
     baseUrl: row.base_url as string,
     authMethod: row.auth_method as AuthMethod,
     defaultApplication: (row.default_application as string | null) ?? null,
+    basicUsername: (row.basic_username as string | null) ?? null,
   };
 }

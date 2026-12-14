@@ -6,7 +6,7 @@
  * further detail, since a CORS failure never reaches our error handling.
  */
 const ALLOW_HEADERS = "authorization, content-type, mcp-protocol-version, mcp-session-id";
-const ALLOW_METHODS = "GET, POST, DELETE, OPTIONS";
+const ALLOW_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
 
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");

@@ -5,5 +5,5 @@
     "outDir": ".test-build",
     "rootDir": "."
   },
-  "include": ["netlify/functions/lib/oracle-client.ts", "netlify/functions/lib/tools.ts", "netlify/tests/**/*.ts"]
+  "include": ["netlify/functions/lib/oracle-client.ts", "netlify/functions/lib/tools.ts", "netlify/functions/lib/validation.ts", "netlify/functions/lib/connections-page.ts", "netlify/tests/**/*.ts"]
 }
