@@ -107,7 +107,7 @@ export const EPM_TOOLS: EpmTool[] = [
     name: "get_application_summary",
     description: "Get a text summary of an application's structure (not JSON; format may change between Oracle releases). Read-only.",
     properties: { ...APP }, required: ["application"], destructive: false,
-    run: async (c, a) => (await call(c, "GET", `/applications/${enc(a.application)}/summary`)).text,
+    run: async (c, a) => (await call(c, "GET", `/applications/${enc(a.application)}/summary`, { accept: "text/plain, text/markdown" })).text,
   },
   // Dimensions
   {

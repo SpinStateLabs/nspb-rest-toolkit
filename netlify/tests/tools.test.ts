@@ -179,6 +179,8 @@ test("collection responses are unwrapped from {items: [...]}", async () => {
 test("get_application_summary returns text, not parsed JSON", async () => {
   replies.push({ status: 200, body: "# Vision\nnot json" });
   assert.equal(await EPM_TOOLS_BY_NAME.get("get_application_summary")!.run(CONN, { application: "Vision" }), "# Vision\nnot json");
+  // Live 2026-12-14: Oracle answers 406 UNSUPPORTED_ACCEPT to Accept: application/json here.
+  assert.equal(seen[0].headers.Accept, "text/plain, text/markdown");
 });
 
 test("get_substitution_variable returns null on Oracle's 204 quirk", async () => {

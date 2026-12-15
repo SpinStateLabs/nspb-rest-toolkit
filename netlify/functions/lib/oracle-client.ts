@@ -46,6 +46,8 @@ export interface CallOptions {
   form?: Array<[string, string]>;
   destructive?: boolean;
   confirm?: boolean;
+  /** Accept header; defaults to application/json. Some endpoints (e.g. app summary) only serve text. */
+  accept?: string;
 }
 
 export interface OracleResponse {
@@ -128,7 +130,7 @@ export async function call(conn: OracleConnection, method: string, path: string,
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   }
 
-  const headers: Record<string, string> = { Authorization: authHeader(conn), Accept: "application/json" };
+  const headers: Record<string, string> = { Authorization: authHeader(conn), Accept: opts.accept ?? "application/json" };
   let body: string | undefined;
   if (opts.json !== undefined) {
     headers["Content-Type"] = "application/json; charset=utf-8";
